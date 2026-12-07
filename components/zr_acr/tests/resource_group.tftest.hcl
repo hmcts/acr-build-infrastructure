@@ -99,3 +99,28 @@ run "create_group" {
     error_message = "Registry and identity must use the created resource group."
   }
 }
+
+run "dev_subscription" {
+  command = plan
+
+  providers = {
+    azurerm          = azurerm
+    azurerm.keyvault = azurerm.keyvault
+    azuread          = azuread
+  }
+
+  variables {
+    env                   = "dev"
+    create_resource_group = true
+  }
+
+  assert {
+    condition     = local.subscription_mapping[var.env] == "1c4f0704-a29e-403d-b719-b90c34ef14c9"
+    error_message = "The dev environment must target the DCD-CNP-DEV subscription."
+  }
+
+  assert {
+    condition     = local.keyvault_subscription_mapping[var.env] == local.keyvault_subscription_mapping["sbox"]
+    error_message = "Dev must use the sandbox Key Vault subscription."
+  }
+}

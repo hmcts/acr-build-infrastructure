@@ -18,13 +18,14 @@ terraform {
 
 locals {
   subscription_mapping = {
-    prod    = "8999dec3-0104-4a27-94ee-6588559729d1"
-    nonprod = "1c4f0704-a29e-403d-b719-b90c34ef14c9"
-    sbox    = "bf308a5c-0624-4334-8ff8-8dca9fd43783"
+    prod = "8999dec3-0104-4a27-94ee-6588559729d1"
+    dev  = "1c4f0704-a29e-403d-b719-b90c34ef14c9"
+    sbox = "bf308a5c-0624-4334-8ff8-8dca9fd43783"
   }
 
   keyvault_subscription_mapping = {
     prod = "1baf5470-1c3e-40d3-a6f7-74bfbce4b348"
+    dev  = "1497c3d7-ab6d-4bb7-8a10-b51d03189ee3"
     sbox = "1497c3d7-ab6d-4bb7-8a10-b51d03189ee3"
   }
 }
