@@ -18,6 +18,12 @@ variable "zr_resource_group_name" {
   type        = string
 }
 
+variable "create_resource_group" {
+  description = "Whether to create the resource group instead of looking up an existing one"
+  type        = bool
+  default     = false
+}
+
 variable "zr_subscription_id" {
   description = "Subscription ID for zone-redundant ACRs"
   type        = string
@@ -40,6 +46,7 @@ variable "zr_acr" {
     admin_enabled           = bool
     anonymous_pull_enabled  = optional(bool, false)
     enable_managed_identity = optional(bool, false)
+    role_assignment_mode    = optional(string, "LegacyRegistryPermissions")
     # Role assignments on the ACR itself (e.g., AcrPull, Contributor)
     role_assignments = optional(map(object({
       principal_id         = string

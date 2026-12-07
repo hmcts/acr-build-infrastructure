@@ -7,7 +7,7 @@ terraform {
   required_providers {
     azurerm = {
       source  = "hashicorp/azurerm"
-      version = "~> 4.27.0"
+      version = "~> 4.81.0"
     }
     azuread = {
       source  = "hashicorp/azuread"
@@ -16,9 +16,22 @@ terraform {
   }
 }
 
+locals {
+  subscription_mapping = {
+    prod    = "8999dec3-0104-4a27-94ee-6588559729d1"
+    nonprod = "1c4f0704-a29e-403d-b719-b90c34ef14c9"
+    sbox    = "bf308a5c-0624-4334-8ff8-8dca9fd43783"
+  }
+
+  keyvault_subscription_mapping = {
+    prod = "1baf5470-1c3e-40d3-a6f7-74bfbce4b348"
+    sbox = "1497c3d7-ab6d-4bb7-8a10-b51d03189ee3"
+  }
+}
+
 provider "azurerm" {
   features {}
-  subscription_id = var.env == "prod" ? "8999dec3-0104-4a27-94ee-6588559729d1" : "bf308a5c-0624-4334-8ff8-8dca9fd43783"
+  subscription_id = local.subscription_mapping[var.env]
 }
 
 provider "azuread" {}
@@ -26,5 +39,5 @@ provider "azuread" {}
 provider "azurerm" {
   alias = "keyvault"
   features {}
-  subscription_id = var.env == "prod" ? "1baf5470-1c3e-40d3-a6f7-74bfbce4b348" : "1497c3d7-ab6d-4bb7-8a10-b51d03189ee3"
+  subscription_id = local.keyvault_subscription_mapping[var.env]
 }

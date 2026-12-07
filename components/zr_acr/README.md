@@ -2,6 +2,13 @@
 
 This component manages zone-redundant Azure Container Registries (ACRs).
 
+By default, it looks up the resource group named by `zr_resource_group_name`.
+Set `create_resource_group = true` to create and manage it in this component,
+using `location`. If the group already exists, use the lookup or import it into
+this component's Terraform state before managing it.
+Switching from `true` to `false` after creation plans to destroy the managed
+group; review the plan and transfer state ownership before changing the setting.
+
 ## Features
 
 - Zone redundancy enabled by default
