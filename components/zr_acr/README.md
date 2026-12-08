@@ -70,11 +70,17 @@ The dev deployment differs deliberately:
   credentials.
 
 Recheck resource-group ownership, registry name availability, policy, and WIF
-deployment access, then review the full plan matrix. Before first deployment
-only the dev RG and ACR may be added (only the ACR if the RG is managed
-elsewhere). All existing stages must show no changes.
+deployment access, then review the full plan matrix before merging. Only the
+dev RG and ACR may be added (only the ACR if the RG is managed elsewhere).
+All existing stages must show no changes.
 
-For the approved dev apply, queue a manual run from `master` with
+PR runs and manual runs with `overrideAction: plan` are plan-only. An automatic
+`master` run generates a fresh plan and applies it, even when `overrideAction`
+defaults to `plan`. Treat the first merge as the dev deployment. After it runs,
+verify the registry and its ABAC mode in Azure Portal, then rerun all seven
+plans to confirm no changes.
+
+To apply only dev in a later approved manual run, queue `master` with
 `overrideAction: apply` and replace `environment_components` with only the
 `zr_dev_acr` entry. Do not apply with the default list: that includes the six
 existing ACR stages. The [Azure Pipelines Run Pipeline API][run-pipeline] accepts
@@ -100,12 +106,6 @@ before queuing it:
   }
 }
 ```
-
-The dev stage skips automatic `master` runs because the shared template can
-otherwise auto-apply even when the action is `plan`. Existing stages retain
-their current behavior; coordinate the merge-triggered run separately. Verify
-the registry and its ABAC mode in Azure Portal, then rerun all seven plans for
-no changes.
 
 [run-pipeline]: https://learn.microsoft.com/en-us/rest/api/azure/devops/pipelines/runs/run-pipeline?view=azure-devops-rest-7.1
 

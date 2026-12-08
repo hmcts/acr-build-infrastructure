@@ -104,12 +104,6 @@ stages:
   - ${{ each deployment in parameters.environment_components }}:
       - stage: ${{ deployment.deployment }}
         dependsOn: ${{ deployment.dependsOn }}
-        ${{ if eq(deployment.deployment, 'zr_dev_acr') }}:
-          # The shared template auto-applies on automatic master runs, even for plan.
-          ${{ if and(eq(parameters.overrideAction, 'apply'), eq(length(parameters.environment_components), 1)) }}:
-            condition: and(succeeded(), eq(variables['Build.Reason'], 'Manual'), eq(variables['Build.SourceBranch'], 'refs/heads/master'))
-          ${{ else }}:
-            condition: and(succeeded(), in(variables['Build.Reason'], 'PullRequest', 'Manual'), eq('${{ parameters.overrideAction }}', 'plan'))
         jobs:
           - job: TerraformPlanApply
             pool:
