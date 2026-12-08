@@ -31,6 +31,44 @@ zr_acr = {
 
 Zone redundancy is automatically enabled for all ACRs in this component.
 
+## Non-production deployment
+
+`zr_dev_acr` uses `environments/dev/dev.tfvars` and
+`DTS-SHAREDSERVICES-DEV-WIF`. The AzureRM provider deploys to DCD-CNP-DEV;
+the Shared Services connection is also used by the pipeline to locate and
+authenticate to the independent dev state in HMCTS-CONTROL. Verify the backend
+account, resource group, and the
+`UK South/cft-platform/acr-build-infrastructure/dev/zr_acr/terraform.tfstate`
+key in `subscription-tfstate` before apply. Do not migrate any existing state.
+
+The production snapshot is the baseline for Premium in UK South, zone
+redundancy, one-day untagged-manifest retention, and public network access
+(default `Allow` with no IP rules). Export and Azure AD authentication as ARM
+are enabled; quarantine, trust, and soft delete are disabled. No registry
+identity, customer-managed encryption key, or new registry diagnostics are
+proposed.
+
+The dev deployment differs deliberately:
+
+- `AbacRepositoryPermissions` is set on creation and the admin account is
+  disabled. Anonymous pull remains disabled, and no roles are copied or added.
+- Common tags use input `nonprod` for `criticality=Medium`. The dev registry and
+  managed resource group override only the resulting `environment` tag to `dev`.
+- Docker Hub cache credentials, credential sets, and Key Vault access policies
+  are not configured. Existing prod and sandbox caches still require credentials.
+
+Recheck resource-group ownership, registry name availability, policy, and WIF
+deployment access, then review the full plan matrix. Before first deployment
+only the dev RG and ACR may be added (only the ACR if the RG is managed
+elsewhere). All existing stages must show no changes.
+
+For the approved dev apply, manually queue `master` with `devOnly: true` and
+`overrideAction: apply`; this selects only Precheck and dev. The dev stage is
+skipped on automatic `master` runs because the shared template can otherwise
+auto-apply even when the action is `plan`. Existing stages retain their current
+behavior; coordinate the merge-triggered run separately. Verify the registry
+and its ABAC mode in Azure Portal, then rerun all seven plans for no changes.
+
 ## Optional Role Assignments
 
 You can optionally assign roles to principals for specific ZR ACRs by adding role_assignments to each ACR:

@@ -74,6 +74,16 @@ run "lookup_existing" {
     condition     = azurerm_container_registry.container_registry["testregistry"].role_assignment_mode == "LegacyRegistryPermissions"
     error_message = "Existing registries must retain the legacy permissions mode by default."
   }
+
+  assert {
+    condition     = local.subscription_mapping[var.env] == "8999dec3-0104-4a27-94ee-6588559729d1" && local.keyvault_subscription_id == "1baf5470-1c3e-40d3-a6f7-74bfbce4b348"
+    error_message = "Production must still target the existing registry and Key Vault subscriptions."
+  }
+
+  assert {
+    condition     = toset(keys(azurerm_container_registry_credential_set.dockerhub)) == toset(keys(var.zr_acr)) && toset(keys(azurerm_key_vault_access_policy.acr_credential_read_secrets)) == toset(keys(var.zr_acr))
+    error_message = "Production must retain the existing Docker Hub credential and vault policy instance keys."
+  }
 }
 
 run "create_group" {
@@ -100,7 +110,7 @@ run "create_group" {
   }
 }
 
-run "dev_subscription" {
+run "sandbox_cache" {
   command = plan
 
   providers = {
@@ -110,8 +120,44 @@ run "dev_subscription" {
   }
 
   variables {
-    env                   = "dev"
-    create_resource_group = true
+    env                = "sbox"
+    zr_subscription_id = "bf308a5c-0624-4334-8ff8-8dca9fd43783"
+  }
+
+  assert {
+    condition     = local.subscription_mapping[var.env] == "bf308a5c-0624-4334-8ff8-8dca9fd43783" && local.keyvault_subscription_id == "1497c3d7-ab6d-4bb7-8a10-b51d03189ee3"
+    error_message = "Sandbox must still target the existing registry and Key Vault subscriptions."
+  }
+
+  assert {
+    condition     = toset(keys(azurerm_container_registry_credential_set.dockerhub)) == toset(keys(var.zr_acr)) && toset(keys(azurerm_key_vault_access_policy.acr_credential_read_secrets)) == toset(keys(var.zr_acr))
+    error_message = "Sandbox must retain the existing Docker Hub credential and vault policy instance keys."
+  }
+}
+
+run "dev_abac_without_cache" {
+  command = plan
+
+  providers = {
+    azurerm          = azurerm
+    azurerm.keyvault = azurerm.keyvault
+    azuread          = azuread
+  }
+
+  variables {
+    env                              = "dev"
+    zr_resource_group_name           = "rpe-acr-nonprod-rg"
+    zr_subscription_id               = "1c4f0704-a29e-403d-b719-b90c34ef14c9"
+    create_resource_group            = true
+    cache_rule_dockerhub_credentials = null
+    zr_acr = {
+      hmctsnonprod = {
+        sku                           = "Premium"
+        admin_enabled                 = false
+        public_network_access_enabled = true
+        role_assignment_mode          = "AbacRepositoryPermissions"
+      }
+    }
   }
 
   assert {
@@ -120,7 +166,59 @@ run "dev_subscription" {
   }
 
   assert {
-    condition     = local.keyvault_subscription_mapping[var.env] == local.keyvault_subscription_mapping["sbox"]
-    error_message = "Dev must use the sandbox Key Vault subscription."
+    condition     = local.keyvault_subscription_id == local.subscription_mapping[var.env]
+    error_message = "Dev must not configure the Key Vault alias against another subscription."
   }
+
+  assert {
+    condition = alltrue([
+      length(data.azurerm_key_vault.dockerhub) == 0,
+      length(data.azurerm_key_vault_secret.dockerhub_username) == 0,
+      length(data.azurerm_key_vault_secret.dockerhub_password) == 0,
+      length(azurerm_container_registry_credential_set.dockerhub) == 0,
+      length(azurerm_key_vault_access_policy.acr_credential_read_secrets) == 0,
+      length(azurerm_role_assignment.zr_acr) == 0,
+      length(azurerm_role_assignment.acr_identity) == 0,
+    ])
+    error_message = "Dev must not look up Docker Hub credentials, create a credential set, or grant any access."
+  }
+
+  assert {
+    condition = alltrue([
+      azurerm_container_registry.container_registry["hmctsnonprod"].role_assignment_mode == "AbacRepositoryPermissions",
+      !azurerm_container_registry.container_registry["hmctsnonprod"].admin_enabled,
+      !azurerm_container_registry.container_registry["hmctsnonprod"].anonymous_pull_enabled,
+      azurerm_container_registry.container_registry["hmctsnonprod"].public_network_access_enabled,
+      azurerm_container_registry.container_registry["hmctsnonprod"].zone_redundancy_enabled,
+      azurerm_container_registry.container_registry["hmctsnonprod"].retention_policy_in_days == 1,
+    ])
+    error_message = "Dev must match the reviewed production settings while enabling ABAC and disabling admin and anonymous pull."
+  }
+
+  assert {
+    condition = alltrue([
+      azurerm_container_registry.container_registry["hmctsnonprod"].tags["environment"] == "dev",
+      azurerm_container_registry.container_registry["hmctsnonprod"].tags["criticality"] == "Medium",
+      azurerm_resource_group.zr_acr_resource_group[0].tags["environment"] == "dev",
+      azurerm_resource_group.zr_acr_resource_group[0].tags["criticality"] == "Medium",
+    ])
+    error_message = "Both the dev registry and its managed resource group must be tagged dev / Medium."
+  }
+}
+
+run "dev_rejects_cache_credentials" {
+  command = plan
+
+  providers = {
+    azurerm          = azurerm
+    azurerm.keyvault = azurerm.keyvault
+    azuread          = azuread
+  }
+
+  variables {
+    env                = "dev"
+    zr_subscription_id = "1c4f0704-a29e-403d-b719-b90c34ef14c9"
+  }
+
+  expect_failures = [var.cache_rule_dockerhub_credentials]
 }

@@ -37,16 +37,23 @@ variable "cache_rule_dockerhub_credentials" {
     username_secret_name = string
     password_secret_name = string
   })
+  default = null
+
+  validation {
+    condition     = (var.cache_rule_dockerhub_credentials != null) == contains(keys(local.keyvault_subscription_mapping), var.env)
+    error_message = "Docker Hub cache credentials are required for prod and sbox and must be omitted for dev."
+  }
 }
 
 variable "zr_acr" {
   description = "Zone-redundant ACRs to be created"
   type = map(object({
-    sku                     = string
-    admin_enabled           = bool
-    anonymous_pull_enabled  = optional(bool, false)
-    enable_managed_identity = optional(bool, false)
-    role_assignment_mode    = optional(string, "LegacyRegistryPermissions")
+    sku                           = string
+    admin_enabled                 = bool
+    anonymous_pull_enabled        = optional(bool, false)
+    public_network_access_enabled = optional(bool)
+    enable_managed_identity       = optional(bool, false)
+    role_assignment_mode          = optional(string, "LegacyRegistryPermissions")
     # Role assignments on the ACR itself (e.g., AcrPull, Contributor)
     role_assignments = optional(map(object({
       principal_id         = string

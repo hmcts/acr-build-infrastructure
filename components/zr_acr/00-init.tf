@@ -1,5 +1,5 @@
 terraform {
-  required_version = ">= 1.0.0"
+  required_version = ">= 1.9.0"
 
   backend "azurerm" {
     subscription_id = "04d27a32-7a07-48b3-95b8-3c8691e1a263"
@@ -7,7 +7,7 @@ terraform {
   required_providers {
     azurerm = {
       source  = "hashicorp/azurerm"
-      version = "~> 4.81.0"
+      version = "4.81.0"
     }
     azuread = {
       source  = "hashicorp/azuread"
@@ -25,9 +25,11 @@ locals {
 
   keyvault_subscription_mapping = {
     prod = "1baf5470-1c3e-40d3-a6f7-74bfbce4b348"
-    dev  = "1497c3d7-ab6d-4bb7-8a10-b51d03189ee3"
     sbox = "1497c3d7-ab6d-4bb7-8a10-b51d03189ee3"
   }
+
+  # Terraform may initialize the alias even when there are no cache resources.
+  keyvault_subscription_id = lookup(local.keyvault_subscription_mapping, var.env, local.subscription_mapping[var.env])
 }
 
 provider "azurerm" {
@@ -40,5 +42,5 @@ provider "azuread" {}
 provider "azurerm" {
   alias = "keyvault"
   features {}
-  subscription_id = local.keyvault_subscription_mapping[var.env]
+  subscription_id = local.keyvault_subscription_id
 }
