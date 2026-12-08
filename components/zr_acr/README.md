@@ -31,6 +31,10 @@ zr_acr = {
 
 Zone redundancy is automatically enabled for all ACRs in this component.
 
+CI runs `tfswitch` from this component directory. Keep
+[`.terraform-version`](./.terraform-version) and the exact `required_version`
+in [`00-init.tf`](./00-init.tf) aligned when upgrading Terraform.
+
 ## Non-production deployment
 
 `zr_dev_acr` uses `environments/dev/dev.tfvars` and
@@ -55,7 +59,10 @@ The dev deployment differs deliberately:
 - Common tags use input `nonprod` for `criticality=Medium`. The dev registry and
   managed resource group override only the resulting `environment` tag to `dev`.
 - Docker Hub cache credentials, credential sets, and Key Vault access policies
-  are not configured. Existing prod and sandbox caches still require credentials.
+  are not configured. This avoids reading the sandbox vault or granting new
+  access during registry provisioning. The follow-up cache story must configure
+  a vault approved for dev and update the credential validation to allow it.
+  Existing prod and sandbox caches still require credentials.
 
 Recheck resource-group ownership, registry name availability, policy, and WIF
 deployment access, then review the full plan matrix. Before first deployment
@@ -63,7 +70,8 @@ only the dev RG and ACR may be added (only the ACR if the RG is managed
 elsewhere). All existing stages must show no changes.
 
 For the approved dev apply, manually queue `master` with `devOnly: true` and
-`overrideAction: apply`; this selects only Precheck and dev. The dev stage is
+`overrideAction: apply`; this selects only Precheck and dev, so the explicit
+apply action never reaches the six existing ACR stages. The dev stage is
 skipped on automatic `master` runs because the shared template can otherwise
 auto-apply even when the action is `plan`. Existing stages retain their current
 behavior; coordinate the merge-triggered run separately. Verify the registry
