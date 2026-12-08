@@ -51,7 +51,7 @@ variable "zr_acr" {
     sku                           = string
     admin_enabled                 = bool
     anonymous_pull_enabled        = optional(bool, false)
-    public_network_access_enabled = optional(bool)
+    public_network_access_enabled = optional(bool, false)
     enable_managed_identity       = optional(bool, false)
     role_assignment_mode          = optional(string, "LegacyRegistryPermissions")
     # Role assignments on the ACR itself (e.g., AcrPull, Contributor)

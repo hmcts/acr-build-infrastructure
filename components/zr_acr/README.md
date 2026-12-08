@@ -30,6 +30,9 @@ zr_acr = {
 ```
 
 Zone redundancy is automatically enabled for all ACRs in this component.
+Public network access is disabled by default. The existing dev, sandbox, and
+production configurations explicitly set `public_network_access_enabled = true`
+to preserve the reviewed registry settings.
 
 CI runs `tfswitch` from this component directory. Keep
 [`.terraform-version`](./.terraform-version) and the exact `required_version`
@@ -60,22 +63,51 @@ The dev deployment differs deliberately:
   managed resource group override only the resulting `environment` tag to `dev`.
 - Docker Hub cache credentials, credential sets, and Key Vault access policies
   are not configured. This avoids reading the sandbox vault or granting new
-  access during registry provisioning. The follow-up cache story must configure
-  a vault approved for dev and update the credential validation to allow it.
-  Existing prod and sandbox caches still require credentials.
+  access during registry provisioning. For the cache follow-up, confirm whether
+  the existing PTL Sandbox vault (`cftsbox-intsvc`) can be reused and verify the
+  dev pipeline has the required subscription and secret access before enabling
+  credentials in validation. Existing prod and sandbox caches still require
+  credentials.
 
 Recheck resource-group ownership, registry name availability, policy, and WIF
 deployment access, then review the full plan matrix. Before first deployment
 only the dev RG and ACR may be added (only the ACR if the RG is managed
 elsewhere). All existing stages must show no changes.
 
-For the approved dev apply, manually queue `master` with `devOnly: true` and
-`overrideAction: apply`; this selects only Precheck and dev, so the explicit
-apply action never reaches the six existing ACR stages. The dev stage is
-skipped on automatic `master` runs because the shared template can otherwise
-auto-apply even when the action is `plan`. Existing stages retain their current
-behavior; coordinate the merge-triggered run separately. Verify the registry
-and its ABAC mode in Azure Portal, then rerun all seven plans for no changes.
+For the approved dev apply, queue a manual run from `master` with
+`overrideAction: apply` and replace `environment_components` with only the
+`zr_dev_acr` entry. Do not apply with the default list: that includes the six
+existing ACR stages. The [Azure Pipelines Run Pipeline API][run-pipeline] accepts
+the list as an array in `templateParameters`. Preview the request with
+`previewRun: true` and check that only Precheck and `zr_dev_acr` are present
+before queuing it:
+
+```json
+{
+  "resources": { "repositories": { "self": { "refName": "refs/heads/master" } } },
+  "templateParameters": {
+    "overrideAction": "apply",
+    "environment_components": [
+      {
+        "deployment": "zr_dev_acr",
+        "environment": "dev",
+        "component": "zr_acr",
+        "service_connection": "DTS-SHAREDSERVICES-DEV-WIF",
+        "product": "cft-platform",
+        "dependsOn": "Precheck"
+      }
+    ]
+  }
+}
+```
+
+The dev stage skips automatic `master` runs because the shared template can
+otherwise auto-apply even when the action is `plan`. Existing stages retain
+their current behavior; coordinate the merge-triggered run separately. Verify
+the registry and its ABAC mode in Azure Portal, then rerun all seven plans for
+no changes.
+
+[run-pipeline]: https://learn.microsoft.com/en-us/rest/api/azure/devops/pipelines/runs/run-pipeline?view=azure-devops-rest-7.1
 
 ## Optional Role Assignments
 

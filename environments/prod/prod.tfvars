@@ -29,8 +29,9 @@ zr_resource_group_name = "rpe-acr-prod-rg"
 
 zr_acr = {
   hmctsprod = {
-    sku           = "Premium"
-    admin_enabled = true
+    sku                           = "Premium"
+    admin_enabled                 = true
+    public_network_access_enabled = true
     role_assignments = {
       "cft-developers" = {
         principal_id         = "b2a1773c-a5ae-48b5-b5fa-95b0e05eee05"

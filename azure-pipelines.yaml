@@ -23,11 +23,6 @@ parameters:
       - apply
       - destroy
 
-  - name: devOnly
-    displayName: Run only the non-production ACR stage (and Precheck)
-    type: boolean
-    default: false
-
   - name: environment_components
     type: object
     default:
@@ -107,26 +102,25 @@ stages:
               overrideAction: ${{ parameters.overrideAction }}
 
   - ${{ each deployment in parameters.environment_components }}:
-      - ${{ if or(not(parameters.devOnly), eq(deployment.deployment, 'zr_dev_acr')) }}:
-          - stage: ${{ deployment.deployment }}
-            dependsOn: ${{ deployment.dependsOn }}
-            ${{ if eq(deployment.deployment, 'zr_dev_acr') }}:
-              # The shared template auto-applies on automatic master runs, even for plan.
-              ${{ if and(parameters.devOnly, eq(parameters.overrideAction, 'apply')) }}:
-                condition: and(succeeded(), eq(variables['Build.Reason'], 'Manual'), eq(variables['Build.SourceBranch'], 'refs/heads/master'))
-              ${{ else }}:
-                condition: and(succeeded(), in(variables['Build.Reason'], 'PullRequest', 'Manual'), eq('${{ parameters.overrideAction }}', 'plan'))
-            jobs:
-              - job: TerraformPlanApply
-                pool:
-                  vmImage: ${{ variables.agentPool }}
-                timeoutInMinutes: ${{ variables.timeoutInMinutes }}
-                steps:
-                  - template: steps/terraform.yaml@cnp-azuredevops-libraries
-                    parameters:
-                      overrideAction: ${{ parameters.overrideAction }}
-                      environment: ${{ deployment.environment }}
-                      component: ${{ deployment.component }}
-                      serviceConnection: ${{ deployment.service_connection }}
-                      terraformInitSubscription: ${{ variables.terraformInitSubscription }}
-                      product: ${{ deployment.product }}
+      - stage: ${{ deployment.deployment }}
+        dependsOn: ${{ deployment.dependsOn }}
+        ${{ if eq(deployment.deployment, 'zr_dev_acr') }}:
+          # The shared template auto-applies on automatic master runs, even for plan.
+          ${{ if and(eq(parameters.overrideAction, 'apply'), eq(length(parameters.environment_components), 1)) }}:
+            condition: and(succeeded(), eq(variables['Build.Reason'], 'Manual'), eq(variables['Build.SourceBranch'], 'refs/heads/master'))
+          ${{ else }}:
+            condition: and(succeeded(), in(variables['Build.Reason'], 'PullRequest', 'Manual'), eq('${{ parameters.overrideAction }}', 'plan'))
+        jobs:
+          - job: TerraformPlanApply
+            pool:
+              vmImage: ${{ variables.agentPool }}
+            timeoutInMinutes: ${{ variables.timeoutInMinutes }}
+            steps:
+              - template: steps/terraform.yaml@cnp-azuredevops-libraries
+                parameters:
+                  overrideAction: ${{ parameters.overrideAction }}
+                  environment: ${{ deployment.environment }}
+                  component: ${{ deployment.component }}
+                  serviceConnection: ${{ deployment.service_connection }}
+                  terraformInitSubscription: ${{ variables.terraformInitSubscription }}
+                  product: ${{ deployment.product }}

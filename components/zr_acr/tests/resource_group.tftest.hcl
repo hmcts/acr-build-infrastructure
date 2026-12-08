@@ -76,6 +76,11 @@ run "lookup_existing" {
   }
 
   assert {
+    condition     = !azurerm_container_registry.container_registry["testregistry"].public_network_access_enabled
+    error_message = "Public network access must be disabled unless explicitly enabled."
+  }
+
+  assert {
     condition     = local.subscription_mapping[var.env] == "8999dec3-0104-4a27-94ee-6588559729d1" && local.keyvault_subscription_id == "1baf5470-1c3e-40d3-a6f7-74bfbce4b348"
     error_message = "Production must still target the existing registry and Key Vault subscriptions."
   }
