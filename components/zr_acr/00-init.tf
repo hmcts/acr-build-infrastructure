@@ -25,11 +25,11 @@ locals {
 
   keyvault_subscription_mapping = {
     prod = "1baf5470-1c3e-40d3-a6f7-74bfbce4b348"
+    dev  = "1497c3d7-ab6d-4bb7-8a10-b51d03189ee3"
     sbox = "1497c3d7-ab6d-4bb7-8a10-b51d03189ee3"
   }
 
-  # Terraform may initialize the alias even when there are no cache resources.
-  keyvault_subscription_id = lookup(local.keyvault_subscription_mapping, var.env, local.subscription_mapping[var.env])
+  keyvault_subscription_id = local.keyvault_subscription_mapping[var.env]
 }
 
 provider "azurerm" {
@@ -43,4 +43,13 @@ provider "azurerm" {
   alias = "keyvault"
   features {}
   subscription_id = local.keyvault_subscription_id
+
+  # Vault-scoped Reader does not allow subscription-level provider registration or discovery.
+  resource_provider_registrations = var.env == "dev" ? "none" : null
+  dynamic "enhanced_validation" {
+    for_each = var.env == "dev" ? [1] : []
+    content {
+      resource_providers = false
+    }
+  }
 }

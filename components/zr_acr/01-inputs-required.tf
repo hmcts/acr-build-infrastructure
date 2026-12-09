@@ -30,7 +30,7 @@ variable "zr_subscription_id" {
 }
 
 variable "cache_rule_dockerhub_credentials" {
-  description = "Key Vault and secret names for Docker Hub credentials used by ACR Tasks with cache rules."
+  description = "Key Vault and secret names for the Docker Hub credential set."
   type = object({
     key_vault_name       = string
     key_vault_rg         = string
@@ -40,8 +40,8 @@ variable "cache_rule_dockerhub_credentials" {
   default = null
 
   validation {
-    condition     = (var.cache_rule_dockerhub_credentials != null) == contains(keys(local.keyvault_subscription_mapping), var.env)
-    error_message = "Docker Hub cache credentials are required for prod and sbox and must be omitted for dev."
+    condition     = var.cache_rule_dockerhub_credentials != null
+    error_message = "Configure the Key Vault and secret names for the Docker Hub credential set."
   }
 }
 

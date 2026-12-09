@@ -58,20 +58,30 @@ proposed.
 The dev deployment differs deliberately:
 
 - `AbacRepositoryPermissions` is set on creation and the admin account is
-  disabled. Anonymous pull remains disabled, and no roles are copied or added.
+  disabled. Anonymous pull remains disabled, and no registry roles are copied
+  or added.
 - Common tags use input `nonprod` for `criticality=Medium`. The dev registry and
   managed resource group override only the resulting `environment` tag to `dev`.
-- Docker Hub cache credentials, credential sets, and Key Vault access policies
-  are not configured. This avoids reading the sandbox vault or granting new
-  access during registry provisioning. For the cache follow-up, confirm whether
-  the existing PTL Sandbox vault (`cftsbox-intsvc`) can be reused and verify the
-  dev pipeline has the required subscription and secret access before enabling
-  credentials in validation. Existing prod and sandbox caches still require
-  credentials.
+- The Docker Hub credential set reuses `cftsbox-intsvc` in PTL Sandbox. The
+  pipeline needs `Reader` at the vault scope to look up its URI. Dev passes
+  versionless secret URIs to the credential set without reading secret values
+  into Terraform state. The Dev vault provider skips subscription-level
+  provider registration and resource-provider validation so vault lookup does
+  not require broader access. Production and sandbox credential wiring is
+  unchanged. Cache rules are deferred.
+
+The Dev WIF `Reader` assignment is managed separately in
+`azure-devops-service-connections`; it must be effective before Dev can plan.
+It does not grant secret access. After the credential set exists, its own
+system-assigned identity needs a separately approved Key Vault access policy
+with secret `Get` before cache use. In access-policy mode this allows reading
+all secrets in the vault, not just the two Docker Hub references. Confirm
+ownership and scope before deployment; this component does not write that
+policy for Dev.
 
 Recheck resource-group ownership, registry name availability, policy, and WIF
 deployment access, then review the full plan matrix before merging. Only the
-dev RG and ACR may be added (only the ACR if the RG is managed elsewhere).
+dev RG (if managed here), ACR, and Docker Hub credential set may be added.
 All existing stages must show no changes.
 
 PR runs and manual runs with `overrideAction: plan` are plan-only. An automatic

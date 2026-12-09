@@ -140,7 +140,7 @@ run "sandbox_cache" {
   }
 }
 
-run "dev_abac_without_cache" {
+run "dev_abac_with_vault_references" {
   command = plan
 
   providers = {
@@ -150,11 +150,16 @@ run "dev_abac_without_cache" {
   }
 
   variables {
-    env                              = "dev"
-    zr_resource_group_name           = "rpe-acr-nonprod-rg"
-    zr_subscription_id               = "1c4f0704-a29e-403d-b719-b90c34ef14c9"
-    create_resource_group            = true
-    cache_rule_dockerhub_credentials = null
+    env                    = "dev"
+    zr_resource_group_name = "rpe-acr-nonprod-rg"
+    zr_subscription_id     = "1c4f0704-a29e-403d-b719-b90c34ef14c9"
+    create_resource_group  = true
+    cache_rule_dockerhub_credentials = {
+      key_vault_name       = "cftsbox-intsvc"
+      key_vault_rg         = "core-infra-intsvc-rg"
+      username_secret_name = "mock-username"
+      password_secret_name = "mock-password"
+    }
     zr_acr = {
       hmctsnonprod = {
         sku                           = "Premium"
@@ -165,27 +170,44 @@ run "dev_abac_without_cache" {
     }
   }
 
+  override_data {
+    target = data.azurerm_key_vault.dockerhub[0]
+    values = {
+      vault_uri = "https://cftsbox-intsvc.vault.azure.net/"
+    }
+  }
+
   assert {
     condition     = local.subscription_mapping[var.env] == "1c4f0704-a29e-403d-b719-b90c34ef14c9"
     error_message = "The dev environment must target the DCD-CNP-DEV subscription."
   }
 
   assert {
-    condition     = local.keyvault_subscription_id == local.subscription_mapping[var.env]
-    error_message = "Dev must not configure the Key Vault alias against another subscription."
+    condition = alltrue([
+      local.keyvault_subscription_id == "1497c3d7-ab6d-4bb7-8a10-b51d03189ee3",
+      data.azurerm_key_vault.dockerhub[0].name == "cftsbox-intsvc",
+      data.azurerm_key_vault.dockerhub[0].resource_group_name == "core-infra-intsvc-rg",
+    ])
+    error_message = "Dev must use the existing PTL Sandbox vault for Docker Hub credentials."
   }
 
   assert {
     condition = alltrue([
-      length(data.azurerm_key_vault.dockerhub) == 0,
+      azurerm_container_registry_credential_set.dockerhub["hmctsnonprod"].authentication_credentials[0].username_secret_id == "https://cftsbox-intsvc.vault.azure.net/secrets/mock-username",
+      azurerm_container_registry_credential_set.dockerhub["hmctsnonprod"].authentication_credentials[0].password_secret_id == "https://cftsbox-intsvc.vault.azure.net/secrets/mock-password",
+    ])
+    error_message = "Dev must configure versionless Docker Hub secret references without reading secret values."
+  }
+
+  assert {
+    condition = alltrue([
       length(data.azurerm_key_vault_secret.dockerhub_username) == 0,
       length(data.azurerm_key_vault_secret.dockerhub_password) == 0,
-      length(azurerm_container_registry_credential_set.dockerhub) == 0,
       length(azurerm_key_vault_access_policy.acr_credential_read_secrets) == 0,
       length(azurerm_role_assignment.zr_acr) == 0,
       length(azurerm_role_assignment.acr_identity) == 0,
     ])
-    error_message = "Dev must not look up Docker Hub credentials, create a credential set, or grant any access."
+    error_message = "Dev must not read secret values or change vault or registry permissions."
   }
 
   assert {
@@ -211,7 +233,7 @@ run "dev_abac_without_cache" {
   }
 }
 
-run "dev_rejects_cache_credentials" {
+run "dev_requires_cache_credentials" {
   command = plan
 
   providers = {
@@ -221,8 +243,9 @@ run "dev_rejects_cache_credentials" {
   }
 
   variables {
-    env                = "dev"
-    zr_subscription_id = "1c4f0704-a29e-403d-b719-b90c34ef14c9"
+    env                              = "dev"
+    zr_subscription_id               = "1c4f0704-a29e-403d-b719-b90c34ef14c9"
+    cache_rule_dockerhub_credentials = null
   }
 
   expect_failures = [var.cache_rule_dockerhub_credentials]
