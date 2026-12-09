@@ -1,16 +1,12 @@
 mock_provider "azurerm" {}
 mock_provider "azurerm" {
-  alias = "keyvault"
+  alias           = "keyvault"
+  override_during = plan
 
   mock_data "azurerm_key_vault" {
     defaults = {
-      id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test-vault-rg/providers/Microsoft.KeyVault/vaults/test-vault"
-    }
-  }
-
-  mock_data "azurerm_key_vault_secret" {
-    defaults = {
-      versionless_id = "https://test-vault.vault.azure.net/secrets/test"
+      id        = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test-vault-rg/providers/Microsoft.KeyVault/vaults/test-vault"
+      vault_uri = "https://test-vault.vault.azure.net/"
     }
   }
 }
@@ -89,6 +85,14 @@ run "lookup_existing" {
     condition     = toset(keys(azurerm_container_registry_credential_set.dockerhub)) == toset(keys(var.zr_acr)) && toset(keys(azurerm_key_vault_access_policy.acr_credential_read_secrets)) == toset(keys(var.zr_acr))
     error_message = "Production must retain the existing Docker Hub credential and vault policy instance keys."
   }
+
+  assert {
+    condition = alltrue([
+      azurerm_container_registry_credential_set.dockerhub["testregistry"].authentication_credentials[0].username_secret_id == "https://test-vault.vault.azure.net/secrets/username",
+      azurerm_container_registry_credential_set.dockerhub["testregistry"].authentication_credentials[0].password_secret_id == "https://test-vault.vault.azure.net/secrets/password",
+    ])
+    error_message = "Production must configure both versionless Docker Hub secret references."
+  }
 }
 
 run "create_group" {
@@ -129,6 +133,14 @@ run "sandbox_cache" {
     zr_subscription_id = "bf308a5c-0624-4334-8ff8-8dca9fd43783"
   }
 
+  override_data {
+    target = data.azurerm_key_vault.dockerhub[0]
+    values = {
+      id        = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test-vault-rg/providers/Microsoft.KeyVault/vaults/test-vault"
+      vault_uri = "https://test-vault.vault.azure.net"
+    }
+  }
+
   assert {
     condition     = local.subscription_mapping[var.env] == "bf308a5c-0624-4334-8ff8-8dca9fd43783" && local.keyvault_subscription_id == "1497c3d7-ab6d-4bb7-8a10-b51d03189ee3"
     error_message = "Sandbox must still target the existing registry and Key Vault subscriptions."
@@ -137,6 +149,14 @@ run "sandbox_cache" {
   assert {
     condition     = toset(keys(azurerm_container_registry_credential_set.dockerhub)) == toset(keys(var.zr_acr)) && toset(keys(azurerm_key_vault_access_policy.acr_credential_read_secrets)) == toset(keys(var.zr_acr))
     error_message = "Sandbox must retain the existing Docker Hub credential and vault policy instance keys."
+  }
+
+  assert {
+    condition = alltrue([
+      azurerm_container_registry_credential_set.dockerhub["testregistry"].authentication_credentials[0].username_secret_id == "https://test-vault.vault.azure.net/secrets/username",
+      azurerm_container_registry_credential_set.dockerhub["testregistry"].authentication_credentials[0].password_secret_id == "https://test-vault.vault.azure.net/secrets/password",
+    ])
+    error_message = "Sandbox must configure both versionless Docker Hub secret references."
   }
 }
 
@@ -201,13 +221,11 @@ run "dev_abac_with_vault_references" {
 
   assert {
     condition = alltrue([
-      length(data.azurerm_key_vault_secret.dockerhub_username) == 0,
-      length(data.azurerm_key_vault_secret.dockerhub_password) == 0,
       length(azurerm_key_vault_access_policy.acr_credential_read_secrets) == 0,
       length(azurerm_role_assignment.zr_acr) == 0,
       length(azurerm_role_assignment.acr_identity) == 0,
     ])
-    error_message = "Dev must not read secret values or change vault or registry permissions."
+    error_message = "Dev must not change vault or registry permissions."
   }
 
   assert {

@@ -38,6 +38,15 @@ CI runs `tfswitch` from this component directory. Keep
 [`.terraform-version`](./.terraform-version) and the exact `required_version`
 in [`00-init.tf`](./00-init.tf) aligned when upgrading Terraform.
 
+## Docker Hub credential references
+
+Dev, Sandbox and Production all build versionless secret URIs from the existing
+Key Vault's URI and the secret names in their tfvars. Terraform looks up vault
+metadata, not secret values. Production keeps `cftptl-intsvc`; Sandbox and Dev
+use `cftsbox-intsvc` in PTL Sandbox. The existing Production and Sandbox
+credential sets and their `Get`/`List` vault access policies remain managed by
+this component. No cache rules are added here.
+
 ## Non-production deployment
 
 `zr_dev_acr` uses `environments/dev/dev.tfvars` and
@@ -62,13 +71,9 @@ The dev deployment differs deliberately:
   or added.
 - Common tags use input `nonprod` for `criticality=Medium`. The dev registry and
   managed resource group override only the resulting `environment` tag to `dev`.
-- The Docker Hub credential set reuses `cftsbox-intsvc` in PTL Sandbox. The
-  pipeline needs `Reader` at the vault scope to look up its URI. Dev passes
-  versionless secret URIs to the credential set without reading secret values
-  into Terraform state. The Dev vault provider skips subscription-level
-  provider registration and resource-provider validation so vault lookup does
-  not require broader access. Production and sandbox credential wiring is
-  unchanged. Cache rules are deferred.
+- The Dev vault provider skips subscription-level provider registration and
+  resource-provider validation so the pipeline only needs vault-scoped `Reader`
+  to look up the vault URI.
 
 The Dev WIF `Reader` assignment is managed separately in
 `azure-devops-service-connections`; it must be effective before Dev can plan.
