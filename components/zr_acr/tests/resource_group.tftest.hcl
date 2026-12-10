@@ -264,9 +264,9 @@ run "dev_abac_with_vault_references" {
 
   assert {
     condition = alltrue([
-      azurerm_container_registry.container_registry["hmctsnonprod"].tags["environment"] == "dev",
+      azurerm_container_registry.container_registry["hmctsnonprod"].tags["environment"] == "development",
       azurerm_container_registry.container_registry["hmctsnonprod"].tags["criticality"] == "Medium",
-      azurerm_resource_group.zr_acr_resource_group[0].tags["environment"] == "dev",
+      azurerm_resource_group.zr_acr_resource_group[0].tags["environment"] == "development",
       azurerm_resource_group.zr_acr_resource_group[0].tags["criticality"] == "Medium",
     ])
     error_message = "Both the dev registry and its managed resource group must be tagged dev / Medium."

@@ -1,7 +1,7 @@
 locals {
   is_nonprod = var.env == "dev"
   # The nonprod module input supplies Medium criticality but emits environment=staging.
-  zr_acr_tags = local.is_nonprod ? merge(module.tags.common_tags, { environment = "dev" }) : module.tags.common_tags
+  zr_acr_tags = local.is_nonprod ? merge(module.tags.common_tags, { environment = "development" }) : module.tags.common_tags
 }
 
 module "tags" {

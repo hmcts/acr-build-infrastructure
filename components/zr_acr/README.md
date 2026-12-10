@@ -65,7 +65,8 @@ The dev deployment differs deliberately:
   disabled. Anonymous pull remains disabled, and no registry roles are copied
   or added.
 - Common tags use input `nonprod` for `criticality=Medium`. The dev registry and
-  managed resource group override only the resulting `environment` tag to `dev`.
+  managed resource group override only the resulting `environment` tag to
+  `development`, the value HMCTS tagging policy allows for dev.
 - The Dev vault provider skips subscription-level provider registration and
   resource-provider validation so a vault-scoped grant is sufficient.
 
