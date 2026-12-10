@@ -1,6 +1,12 @@
+locals {
+  is_nonprod = var.env == "dev"
+  # The nonprod module input supplies Medium criticality but emits environment=staging.
+  zr_acr_tags = local.is_nonprod ? merge(module.tags.common_tags, { environment = "dev" }) : module.tags.common_tags
+}
+
 module "tags" {
   source       = "git::https://github.com/hmcts/terraform-module-common-tags.git?ref=master"
-  environment  = lower(var.env)
+  environment  = local.is_nonprod ? "nonprod" : lower(var.env)
   product      = var.product
   builtFrom    = var.builtFrom
   expiresAfter = var.expiresAfter

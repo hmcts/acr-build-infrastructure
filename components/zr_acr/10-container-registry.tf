@@ -1,6 +1,18 @@
-# To be made a resource after we get to removing old ACRs using tf move
 data "azurerm_resource_group" "zr_acr_resource_group" {
-  name = var.zr_resource_group_name
+  count = var.create_resource_group ? 0 : 1
+  name  = var.zr_resource_group_name
+}
+
+resource "azurerm_resource_group" "zr_acr_resource_group" {
+  count    = var.create_resource_group ? 1 : 0
+  name     = var.zr_resource_group_name
+  location = var.location
+  tags     = local.zr_acr_tags
+}
+
+locals {
+  zr_resource_group_name     = var.create_resource_group ? azurerm_resource_group.zr_acr_resource_group[0].name : data.azurerm_resource_group.zr_acr_resource_group[0].name
+  zr_resource_group_location = var.create_resource_group ? azurerm_resource_group.zr_acr_resource_group[0].location : data.azurerm_resource_group.zr_acr_resource_group[0].location
 }
 
 #--------------------------------------------------------------
@@ -11,8 +23,8 @@ resource "azurerm_user_assigned_identity" "acr_identity" {
   for_each = { for k, v in var.zr_acr : k => v if v.enable_managed_identity }
 
   name                = "${each.key}-identity"
-  resource_group_name = data.azurerm_resource_group.zr_acr_resource_group.name
-  location            = data.azurerm_resource_group.zr_acr_resource_group.location
+  resource_group_name = local.zr_resource_group_name
+  location            = local.zr_resource_group_location
   tags                = module.tags.common_tags
 }
 
@@ -39,15 +51,17 @@ resource "azurerm_role_assignment" "acr_identity" {
 resource "azurerm_container_registry" "container_registry" {
   for_each = var.zr_acr
 
-  name                     = each.key
-  resource_group_name      = data.azurerm_resource_group.zr_acr_resource_group.name
-  location                 = data.azurerm_resource_group.zr_acr_resource_group.location
-  admin_enabled            = each.value.admin_enabled
-  anonymous_pull_enabled   = each.value.anonymous_pull_enabled
-  sku                      = each.value.sku
-  zone_redundancy_enabled  = true
-  retention_policy_in_days = 1
-  tags                     = module.tags.common_tags
+  name                          = each.key
+  resource_group_name           = local.zr_resource_group_name
+  location                      = local.zr_resource_group_location
+  admin_enabled                 = each.value.admin_enabled
+  anonymous_pull_enabled        = each.value.anonymous_pull_enabled
+  public_network_access_enabled = each.value.public_network_access_enabled
+  sku                           = each.value.sku
+  zone_redundancy_enabled       = true
+  retention_policy_in_days      = 1
+  role_assignment_mode          = each.value.role_assignment_mode
+  tags                          = local.zr_acr_tags
 
   dynamic "identity" {
     for_each = each.value.enable_managed_identity ? [1] : []

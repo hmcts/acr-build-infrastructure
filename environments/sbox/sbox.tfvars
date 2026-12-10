@@ -36,9 +36,10 @@ zr_resource_group_name = "cnp-acr-rg"
 
 zr_acr = {
   hmctssbox = {
-    sku                     = "Premium"
-    admin_enabled           = true
-    enable_managed_identity = true
+    sku                           = "Premium"
+    admin_enabled                 = true
+    enable_managed_identity       = true
+    public_network_access_enabled = true
     # Grant Jenkins MI the ability to use the ACR's managed identity
     # This allows ACR Tasks run by Jenkins to authenticate to other registries (like hmctsprod)
     identity_role_assignments = {
