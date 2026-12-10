@@ -60,6 +60,13 @@ variable "zr_acr" {
       role_definition_name = string
       principal_type       = optional(string, "ServicePrincipal")
     })), {})
+    # ABAC role assignments: one principal can hold several roles.
+    # Flattened into one assignment per principal and role in 10-container-registry.tf
+    abac_role_assignments = optional(map(object({
+      principal_id   = string
+      roles          = list(string)
+      principal_type = optional(string, "ServicePrincipal")
+    })), {})
     # Role assignments on the managed identity resource itself
     # Used to grant permissions like "Managed Identity Operator" so other identities
     # (e.g., Jenkins) can use this identity to authenticate ACR Tasks with other registries
@@ -69,4 +76,12 @@ variable "zr_acr" {
       principal_type       = optional(string, "ServicePrincipal")
     })), {})
   }))
+
+  validation {
+    condition = alltrue([
+      for acr in values(var.zr_acr) :
+      length(acr.abac_role_assignments) == 0 || acr.role_assignment_mode == "AbacRepositoryPermissions"
+    ])
+    error_message = "abac_role_assignments can only be set on registries with role_assignment_mode = \"AbacRepositoryPermissions\"."
+  }
 }

@@ -273,6 +273,119 @@ run "dev_abac_with_vault_references" {
   }
 }
 
+run "abac_roles_flattened_to_one_assignment_per_role" {
+  command = plan
+
+  providers = {
+    azurerm          = azurerm
+    azurerm.keyvault = azurerm.keyvault
+    azuread          = azuread
+  }
+
+  variables {
+    env                    = "dev"
+    zr_resource_group_name = "rpe-acr-nonprod-rg"
+    zr_subscription_id     = "1c4f0704-a29e-403d-b719-b90c34ef14c9"
+    create_resource_group  = true
+    cache_rule_dockerhub_credentials = {
+      key_vault_name       = "cftsbox-intsvc"
+      key_vault_rg         = "core-infra-intsvc-rg"
+      username_secret_name = "mock-username"
+      password_secret_name = "mock-password"
+    }
+    zr_acr = {
+      hmctsnonprod = {
+        sku                  = "Premium"
+        admin_enabled        = false
+        role_assignment_mode = "AbacRepositoryPermissions"
+        abac_role_assignments = {
+          "jenkins-mi" = {
+            principal_id = "30000000-0000-4000-8000-000000000003"
+            roles = [
+              "Container Registry Repository Writer",
+              "Container Registry Repository Catalog Lister",
+              "Container Registry Repository Catalog Lister",
+            ]
+          }
+          "developers" = {
+            principal_id   = "40000000-0000-4000-8000-000000000004"
+            principal_type = "Group"
+            roles          = ["Container Registry Repository Reader"]
+          }
+        }
+      }
+    }
+  }
+
+  override_data {
+    target = data.azurerm_key_vault.dockerhub[0]
+    values = {
+      id        = "/subscriptions/1497c3d7-ab6d-4bb7-8a10-b51d03189ee3/resourceGroups/core-infra-intsvc-rg/providers/Microsoft.KeyVault/vaults/cftsbox-intsvc"
+      vault_uri = "https://cftsbox-intsvc.vault.azure.net/"
+    }
+  }
+
+  override_resource {
+    target          = azurerm_container_registry_credential_set.dockerhub["hmctsnonprod"]
+    override_during = plan
+    values = {
+      identity = {
+        principal_id = "10000000-0000-4000-8000-000000000001"
+        tenant_id    = "20000000-0000-4000-8000-000000000002"
+      }
+    }
+  }
+
+  assert {
+    condition = toset(keys(azurerm_role_assignment.zr_acr_abac)) == toset([
+      "hmctsnonprod-jenkins-mi-Container Registry Repository Writer",
+      "hmctsnonprod-jenkins-mi-Container Registry Repository Catalog Lister",
+      "hmctsnonprod-developers-Container Registry Repository Reader",
+    ])
+    error_message = "Each principal's role list must become one assignment per distinct role."
+  }
+
+  assert {
+    condition = alltrue([
+      azurerm_role_assignment.zr_acr_abac["hmctsnonprod-developers-Container Registry Repository Reader"].principal_type == "Group",
+      azurerm_role_assignment.zr_acr_abac["hmctsnonprod-jenkins-mi-Container Registry Repository Writer"].principal_type == "ServicePrincipal",
+    ])
+    error_message = "The principal type must carry through to each flattened assignment."
+  }
+
+  assert {
+    condition     = length(azurerm_role_assignment.zr_acr) == 0
+    error_message = "ABAC role assignments must not create legacy-style role assignments."
+  }
+}
+
+run "abac_roles_rejected_on_legacy_registry" {
+  command = plan
+
+  providers = {
+    azurerm          = azurerm
+    azurerm.keyvault = azurerm.keyvault
+    azuread          = azuread
+  }
+
+  variables {
+    zr_acr = {
+      testregistry = {
+        sku           = "Premium"
+        admin_enabled = false
+        abac_role_assignments = {
+          "jenkins-mi" = {
+            principal_id = "30000000-0000-4000-8000-000000000003"
+            roles        = ["Container Registry Repository Reader"]
+          }
+        }
+      }
+    }
+  }
+
+  expect_failures = [var.zr_acr]
+}
+
 run "dev_requires_cache_credentials" {
   command = plan
 
