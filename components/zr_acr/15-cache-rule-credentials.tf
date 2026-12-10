@@ -30,8 +30,7 @@ resource "azurerm_container_registry_credential_set" "dockerhub" {
 }
 
 resource "azurerm_key_vault_access_policy" "acr_credential_read_secrets" {
-  # Keep the existing Prod and Sbox policies; Dev's runtime policy is managed separately.
-  for_each = var.env != "dev" ? local.dockerhub_registries : {}
+  for_each = local.dockerhub_registries
   provider = azurerm.keyvault
 
   key_vault_id       = data.azurerm_key_vault.dockerhub[0].id

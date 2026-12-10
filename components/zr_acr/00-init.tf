@@ -44,7 +44,7 @@ provider "azurerm" {
   features {}
   subscription_id = local.keyvault_subscription_id
 
-  # Vault-scoped Reader does not allow subscription-level provider registration or discovery.
+  # The Dev vault grant is scoped to the vault, not subscription-level provider registration or discovery.
   resource_provider_registrations = var.env == "dev" ? "none" : null
   dynamic "enhanced_validation" {
     for_each = var.env == "dev" ? [1] : []

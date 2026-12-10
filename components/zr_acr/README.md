@@ -43,9 +43,9 @@ in [`00-init.tf`](./00-init.tf) aligned when upgrading Terraform.
 Dev, Sandbox and Production all build versionless secret URIs from the existing
 Key Vault's URI and the secret names in their tfvars. Terraform looks up vault
 metadata, not secret values. Production keeps `cftptl-intsvc`; Sandbox and Dev
-use `cftsbox-intsvc` in PTL Sandbox. The existing Production and Sandbox
-credential sets and their `Get`/`List` vault access policies remain managed by
-this component. No cache rules are added here.
+use `cftsbox-intsvc` in PTL Sandbox. This component manages a `Get`/`List`
+access policy for each credential set's system-assigned identity. No cache
+rules are added here.
 
 ## Non-production deployment
 
@@ -72,22 +72,22 @@ The dev deployment differs deliberately:
 - Common tags use input `nonprod` for `criticality=Medium`. The dev registry and
   managed resource group override only the resulting `environment` tag to `dev`.
 - The Dev vault provider skips subscription-level provider registration and
-  resource-provider validation so the pipeline only needs vault-scoped `Reader`
-  to look up the vault URI.
+  resource-provider validation so a vault-scoped grant is sufficient.
 
-The Dev WIF `Reader` assignment is managed separately in
-`azure-devops-service-connections`; it must be effective before Dev can plan.
-It does not grant secret access. After the credential set exists, its own
-system-assigned identity needs a separately approved Key Vault access policy
-with secret `Get` before cache use. In access-policy mode this allows reading
-all secrets in the vault, not just the two Docker Hub references. Confirm
-ownership and scope before deployment; this component does not write that
-policy for Dev.
+Dev WIF needs `Key Vault Contributor` on `cftsbox-intsvc` to write the
+credential set's access policy, matching the Sandbox deployment.
+[Service connections PR #84](https://github.com/hmcts/azure-devops-service-connections/pull/84)
+replaced the Dev WIF's `Reader` assignment on that vault only. Verify the
+assignment is still in place before applying this component. The `Get`/`List`
+policy goes to the credential set's identity, not Dev WIF, and covers all
+secrets in the vault, not just the two Docker Hub references. The WIF identity
+is shared across Azure DevOps projects. `Key Vault Contributor` doesn't grant
+direct secret access, but it can change access policies, including its own.
 
 Recheck resource-group ownership, registry name availability, policy, and WIF
 deployment access, then review the full plan matrix before merging. Only the
-dev RG (if managed here), ACR, and Docker Hub credential set may be added.
-All existing stages must show no changes.
+dev RG (if managed here), ACR, Docker Hub credential set, and its vault access
+policy may be added. All existing stages must show no changes.
 
 PR runs and manual runs with `overrideAction: plan` are plan-only. An automatic
 `master` run generates a fresh plan and applies it, even when `overrideAction`

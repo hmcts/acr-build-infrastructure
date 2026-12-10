@@ -193,7 +193,19 @@ run "dev_abac_with_vault_references" {
   override_data {
     target = data.azurerm_key_vault.dockerhub[0]
     values = {
+      id        = "/subscriptions/1497c3d7-ab6d-4bb7-8a10-b51d03189ee3/resourceGroups/core-infra-intsvc-rg/providers/Microsoft.KeyVault/vaults/cftsbox-intsvc"
       vault_uri = "https://cftsbox-intsvc.vault.azure.net/"
+    }
+  }
+
+  override_resource {
+    target          = azurerm_container_registry_credential_set.dockerhub["hmctsnonprod"]
+    override_during = plan
+    values = {
+      identity = {
+        principal_id = "10000000-0000-4000-8000-000000000001"
+        tenant_id    = "20000000-0000-4000-8000-000000000002"
+      }
     }
   }
 
@@ -221,11 +233,21 @@ run "dev_abac_with_vault_references" {
 
   assert {
     condition = alltrue([
-      length(azurerm_key_vault_access_policy.acr_credential_read_secrets) == 0,
+      length(azurerm_key_vault_access_policy.acr_credential_read_secrets) == 1,
+      azurerm_key_vault_access_policy.acr_credential_read_secrets["hmctsnonprod"].key_vault_id == data.azurerm_key_vault.dockerhub[0].id,
+      azurerm_key_vault_access_policy.acr_credential_read_secrets["hmctsnonprod"].object_id == "10000000-0000-4000-8000-000000000001",
+      azurerm_key_vault_access_policy.acr_credential_read_secrets["hmctsnonprod"].tenant_id == "20000000-0000-4000-8000-000000000002",
+      toset(azurerm_key_vault_access_policy.acr_credential_read_secrets["hmctsnonprod"].secret_permissions) == toset(["Get", "List"]),
+    ])
+    error_message = "Dev must grant secret Get/List on the selected vault to the Docker Hub credential set's own identity."
+  }
+
+  assert {
+    condition = alltrue([
       length(azurerm_role_assignment.zr_acr) == 0,
       length(azurerm_role_assignment.acr_identity) == 0,
     ])
-    error_message = "Dev must not change vault or registry permissions."
+    error_message = "The vault policy must not add any ACR role assignments."
   }
 
   assert {
