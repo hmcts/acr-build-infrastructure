@@ -1,7 +1,8 @@
 locals {
   is_nonprod = var.env == "dev"
   # The nonprod module input supplies Medium criticality but emits environment=staging.
-  zr_acr_tags = local.is_nonprod ? merge(module.tags.common_tags, { environment = "dev" }) : module.tags.common_tags
+  # HMCTS tagging policy only allows "development" for dev resources, not "dev".
+  zr_acr_tags = local.is_nonprod ? merge(module.tags.common_tags, { environment = "development" }) : module.tags.common_tags
 }
 
 module "tags" {
