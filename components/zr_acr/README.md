@@ -50,12 +50,7 @@ rules are added here.
 ## Non-production deployment
 
 `zr_dev_acr` uses `environments/dev/dev.tfvars` and
-`DTS-SHAREDSERVICES-DEV-WIF`. The AzureRM provider deploys to DCD-CNP-DEV;
-the Shared Services connection is also used by the pipeline to locate and
-authenticate to the independent dev state in HMCTS-CONTROL. Verify the backend
-account, resource group, and the
-`UK South/cft-platform/acr-build-infrastructure/dev/zr_acr/terraform.tfstate`
-key in `subscription-tfstate` before apply. Do not migrate any existing state.
+`DTS-SHAREDSERVICES-DEV-WIF`. The AzureRM provider deploys to DCD-CNP-DEV.
 
 The production snapshot is the baseline for Premium in UK South, zone
 redundancy, one-day untagged-manifest retention, and public network access
@@ -74,55 +69,10 @@ The dev deployment differs deliberately:
 - The Dev vault provider skips subscription-level provider registration and
   resource-provider validation so a vault-scoped grant is sufficient.
 
-Dev WIF needs `Key Vault Contributor` on `cftsbox-intsvc` to write the
-credential set's access policy, matching the Sandbox deployment.
-[Service connections PR #84](https://github.com/hmcts/azure-devops-service-connections/pull/84)
-replaced the Dev WIF's `Reader` assignment on that vault only. Verify the
-assignment is still in place before applying this component. The `Get`/`List`
-policy goes to the credential set's identity, not Dev WIF, and covers all
-secrets in the vault, not just the two Docker Hub references. The WIF identity
-is shared across Azure DevOps projects. `Key Vault Contributor` doesn't grant
-direct secret access, but it can change access policies, including its own.
-
-Recheck resource-group ownership, registry name availability, policy, and WIF
-deployment access, then review the full plan matrix before merging. Only the
-dev RG (if managed here), ACR, Docker Hub credential set, and its vault access
-policy may be added. All existing stages must show no changes.
-
-PR runs and manual runs with `overrideAction: plan` are plan-only. An automatic
-`master` run generates a fresh plan and applies it, even when `overrideAction`
-defaults to `plan`. Treat the first merge as the dev deployment. After it runs,
-verify the registry and its ABAC mode in Azure Portal, then rerun all seven
-plans to confirm no changes.
-
-To apply only dev in a later approved manual run, queue `master` with
-`overrideAction: apply` and replace `environment_components` with only the
-`zr_dev_acr` entry. Do not apply with the default list: that includes the six
-existing ACR stages. The [Azure Pipelines Run Pipeline API][run-pipeline] accepts
-the list as an array in `templateParameters`. Preview the request with
-`previewRun: true` and check that only Precheck and `zr_dev_acr` are present
-before queuing it:
-
-```json
-{
-  "resources": { "repositories": { "self": { "refName": "refs/heads/master" } } },
-  "templateParameters": {
-    "overrideAction": "apply",
-    "environment_components": [
-      {
-        "deployment": "zr_dev_acr",
-        "environment": "dev",
-        "component": "zr_acr",
-        "service_connection": "DTS-SHAREDSERVICES-DEV-WIF",
-        "product": "cft-platform",
-        "dependsOn": "Precheck"
-      }
-    ]
-  }
-}
-```
-
-[run-pipeline]: https://learn.microsoft.com/en-us/rest/api/azure/devops/pipelines/runs/run-pipeline?view=azure-devops-rest-7.1
+Dev WIF has `Key Vault Contributor` on `cftsbox-intsvc` so it can write the
+credential set's access policy, matching Sandbox and Production. These role
+assignments are managed in
+[azure-devops-service-connections](https://github.com/hmcts/azure-devops-service-connections/blob/master/service-connections.yaml).
 
 ## Optional Role Assignments
 
