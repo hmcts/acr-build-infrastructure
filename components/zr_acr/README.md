@@ -77,7 +77,8 @@ assignments are managed in
 
 ## Optional Role Assignments
 
-You can optionally assign roles to principals for specific ZR ACRs by adding role_assignments to each ACR:
+You can optionally assign roles to principals for specific ZR ACRs by adding role_assignments to each ACR.
+Each entry is a principal with a list of roles; one role assignment is created per principal and role:
 
 ```hcl
 zr_acr = {
@@ -85,17 +86,23 @@ zr_acr = {
     sku           = "Premium"
     admin_enabled = false
     role_assignments = {
-      "push-role" = {
-        principal_id         = "<object_id_of_principal>"
-        role_definition_name = "AcrPush"
+      "jenkins-mi" = {
+        principal_id = "<object_id_of_principal>"
+        roles        = ["AcrPull", "Contributor"]
       }
-      "pull-role" = {
-        principal_id         = "<another_object_id>"
-        role_definition_name = "AcrPull"
+      "developers" = {
+        principal_id   = "<group_object_id>"
+        roles          = ["AcrPull"]
+        principal_type = "Group"
       }
     }
   }
 }
 ```
+
+Role assignment keys take the form `<acr>-<principal key>-<role>`, lowercased with spaces replaced by hyphens
+(e.g. `hmctssbox-jenkins-mi-acrpull`). On registries with `role_assignment_mode = "AbacRepositoryPermissions"`,
+use the ABAC repository roles (e.g. `Container Registry Repository Reader`); they are assigned without conditions,
+so they apply to every repository in the registry.
 
 Omit or leave `role_assignments` empty to skip role assignments for an ACR.

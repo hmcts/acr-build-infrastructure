@@ -54,15 +54,9 @@ variable "zr_acr" {
     public_network_access_enabled = optional(bool, false)
     enable_managed_identity       = optional(bool, false)
     role_assignment_mode          = optional(string, "LegacyRegistryPermissions")
-    # Role assignments on the ACR itself (e.g., AcrPull, Contributor)
+    # Role assignments on the ACR itself, keyed by principal. Each principal can hold several roles
+    # (e.g., AcrPull and Contributor). Flattened into one assignment per principal and role in 10-container-registry.tf
     role_assignments = optional(map(object({
-      principal_id         = string
-      role_definition_name = string
-      principal_type       = optional(string, "ServicePrincipal")
-    })), {})
-    # ABAC role assignments: one principal can hold several roles.
-    # Flattened into one assignment per principal and role in 10-container-registry.tf
-    abac_role_assignments = optional(map(object({
       principal_id   = string
       roles          = list(string)
       principal_type = optional(string, "ServicePrincipal")
@@ -76,12 +70,4 @@ variable "zr_acr" {
       principal_type       = optional(string, "ServicePrincipal")
     })), {})
   }))
-
-  validation {
-    condition = alltrue([
-      for acr in values(var.zr_acr) :
-      length(acr.abac_role_assignments) == 0 || acr.role_assignment_mode == "AbacRepositoryPermissions"
-    ])
-    error_message = "abac_role_assignments can only be set on registries with role_assignment_mode = \"AbacRepositoryPermissions\"."
-  }
 }

@@ -12,7 +12,7 @@ zr_acr = {
 
     # Registry-wide ABAC access (no conditions), mapped from the direct hmctsprod assignments.
     # Reader / Writer / Catalog Lister / Tasks Contributor stand in for AcrPull and Contributor.
-    abac_role_assignments = {
+    role_assignments = {
       "cft-developers" = {
         principal_id   = "b2a1773c-a5ae-48b5-b5fa-95b0e05eee05"
         principal_type = "Group"
