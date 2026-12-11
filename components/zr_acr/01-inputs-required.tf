@@ -54,12 +54,11 @@ variable "zr_acr" {
     public_network_access_enabled = optional(bool, false)
     enable_managed_identity       = optional(bool, false)
     role_assignment_mode          = optional(string, "LegacyRegistryPermissions")
-    # Role assignments on the ACR itself, keyed by principal. Each principal can hold several roles
-    # (e.g., AcrPull and Contributor). Flattened into one assignment per principal and role in 10-container-registry.tf
+    # Role assignments on the ACR itself (e.g., AcrPull, Contributor)
     role_assignments = optional(map(object({
-      principal_id   = string
-      roles          = list(string)
-      principal_type = optional(string, "ServicePrincipal")
+      principal_id         = string
+      role_definition_name = list(string)
+      principal_type       = optional(string, "ServicePrincipal")
     })), {})
     # Role assignments on the managed identity resource itself
     # Used to grant permissions like "Managed Identity Operator" so other identities

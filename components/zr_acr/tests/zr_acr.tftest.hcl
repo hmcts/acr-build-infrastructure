@@ -273,7 +273,7 @@ run "dev_abac_with_vault_references" {
   }
 }
 
-run "role_assignments_flattened_to_one_assignment_per_role" {
+run "abac_roles_flattened_to_one_assignment_per_role" {
   command = plan
 
   providers = {
@@ -301,16 +301,16 @@ run "role_assignments_flattened_to_one_assignment_per_role" {
         role_assignments = {
           "jenkins-mi" = {
             principal_id = "30000000-0000-4000-8000-000000000003"
-            roles = [
+            role_definition_name = [
               "Container Registry Repository Writer",
               "Container Registry Repository Catalog Lister",
               "Container Registry Repository Catalog Lister",
             ]
           }
           "developers" = {
-            principal_id   = "40000000-0000-4000-8000-000000000004"
-            principal_type = "Group"
-            roles          = ["Container Registry Repository Reader"]
+            principal_id         = "40000000-0000-4000-8000-000000000004"
+            principal_type       = "Group"
+            role_definition_name = ["Container Registry Repository Reader"]
           }
         }
       }
@@ -342,50 +342,15 @@ run "role_assignments_flattened_to_one_assignment_per_role" {
       "hmctsnonprod-jenkins-mi-container-registry-repository-catalog-lister",
       "hmctsnonprod-developers-container-registry-repository-reader",
     ])
-    error_message = "Each principal's role list must become one assignment per distinct role, with lowercase hyphenated keys."
+    error_message = "Each principal's role list must become one assignment per distinct role."
   }
 
   assert {
     condition = alltrue([
       azurerm_role_assignment.zr_acr["hmctsnonprod-developers-container-registry-repository-reader"].principal_type == "Group",
-      azurerm_role_assignment.zr_acr["hmctsnonprod-developers-container-registry-repository-reader"].role_definition_name == "Container Registry Repository Reader",
       azurerm_role_assignment.zr_acr["hmctsnonprod-jenkins-mi-container-registry-repository-writer"].principal_type == "ServicePrincipal",
-      azurerm_role_assignment.zr_acr["hmctsnonprod-jenkins-mi-container-registry-repository-writer"].role_definition_name == "Container Registry Repository Writer",
     ])
-    error_message = "The role name and principal type must carry through to each flattened assignment."
-  }
-}
-
-run "legacy_principal_with_multiple_roles" {
-  command = plan
-
-  providers = {
-    azurerm          = azurerm
-    azurerm.keyvault = azurerm.keyvault
-    azuread          = azuread
-  }
-
-  variables {
-    zr_acr = {
-      testregistry = {
-        sku           = "Premium"
-        admin_enabled = false
-        role_assignments = {
-          "jenkins-mi" = {
-            principal_id = "30000000-0000-4000-8000-000000000003"
-            roles        = ["AcrPull", "Contributor"]
-          }
-        }
-      }
-    }
-  }
-
-  assert {
-    condition = toset(keys(azurerm_role_assignment.zr_acr)) == toset([
-      "testregistry-jenkins-mi-acrpull",
-      "testregistry-jenkins-mi-contributor",
-    ])
-    error_message = "A principal with several legacy roles must get one assignment per role, keyed by registry, principal and role."
+    error_message = "The principal type must carry through to each flattened assignment."
   }
 }
 

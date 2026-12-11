@@ -61,75 +61,83 @@ zr_acr = {
       },
     }
     role_assignments = {
-      "hmctssbox-identity" = {
-        principal_id = "7dee46ea-9b5b-4ce0-893d-56bd3619e270"
-        roles        = ["Contributor"]
+      "hmctssbox-identity-contributor" = {
+        principal_id         = "7dee46ea-9b5b-4ce0-893d-56bd3619e270"
+        role_definition_name = ["Contributor"]
       },
-      "cft-aks-sbox-mi" = {
-        principal_id = "ff47ab8f-e4d9-48f2-ad31-af5933824849"
-        roles        = ["AcrPull"]
+      "cft-aks-sbox-mi-pull" = {
+        principal_id         = "ff47ab8f-e4d9-48f2-ad31-af5933824849"
+        role_definition_name = ["AcrPull"]
       },
-      "sds-aks-sbox-mi" = {
-        principal_id = "ba206872-8722-4375-bf4d-a28c39dff414"
-        roles        = ["AcrPull"]
+      "sds-aks-sbox-mi-pull" = {
+        principal_id         = "ba206872-8722-4375-bf4d-a28c39dff414"
+        role_definition_name = ["AcrPull"]
       },
-      "cft-jenkins-sbox-mi" = {
-        principal_id = "e97a1e1d-0ae8-48b4-ae3a-49f8cdb44bfb"
-        roles        = ["AcrPull", "Contributor"]
+      "cft-jenkins-sbox-mi-pull" = {
+        principal_id         = "e97a1e1d-0ae8-48b4-ae3a-49f8cdb44bfb"
+        role_definition_name = ["AcrPull"]
       },
-      "sds-jenkins-ptlsbox-mi" = {
-        principal_id = "5356a0e7-324e-4efa-970b-4b4aec3f0ba3"
-        roles        = ["AcrPull"]
+      "sds-jenkins-ptlsbox-mi-pull" = {
+        principal_id         = "5356a0e7-324e-4efa-970b-4b4aec3f0ba3"
+        role_definition_name = ["AcrPull"]
       },
-      "sds-jenkins-sbox-mi" = {
-        principal_id = "c445bc65-3550-421e-af0e-5ab8e8a06a79"
-        roles        = ["AcrPull", "Contributor"]
+      "sds-jenkins-sbox-mi-pull" = {
+        principal_id         = "c445bc65-3550-421e-af0e-5ab8e8a06a79"
+        role_definition_name = ["AcrPull"]
       },
-      "jenkins-cftptl-intsvc-mi" = {
-        principal_id = "ca6d5085-485a-417d-8480-c3cefa29df31"
-        roles        = ["Contributor"]
+      "cft-jenkins-sbox-mi-contributor" = {
+        principal_id         = "e97a1e1d-0ae8-48b4-ae3a-49f8cdb44bfb"
+        role_definition_name = ["Contributor"]
       },
-      "aks-kubelet-ptl-mi" = {
-        principal_id = "7a6762ce-8a4f-4496-b7e5-08ea2f55bbc4"
-        roles        = ["AcrPull"]
+      "sds-jenkins-sbox-mi-contributor" = {
+        principal_id         = "c445bc65-3550-421e-af0e-5ab8e8a06a79"
+        role_definition_name = ["Contributor"]
       },
-      "aks-kubelet-sbox-mi" = {
-        principal_id = "fd657beb-8e34-42f2-9cc7-f9016a065849"
-        roles        = ["AcrPull"]
+      "jenkins-cftptl-intsvc-mi-contributor" = {
+        principal_id         = "ca6d5085-485a-417d-8480-c3cefa29df31"
+        role_definition_name = ["Contributor"]
       },
-      "aks-kubelet-dev-mi" = {
-        principal_id = "aa4fdc35-0cfd-4db0-a5b4-d17d0f4bf06a"
-        roles        = ["AcrPull"]
+      "aks-kubelet-ptl-mi-pull" = {
+        principal_id         = "7a6762ce-8a4f-4496-b7e5-08ea2f55bbc4"
+        role_definition_name = ["AcrPull"]
       },
-      "aks-kubelet-stg-mi" = {
-        principal_id = "be335440-0f13-4e3d-80c6-c5164257f0d9"
-        roles        = ["AcrPull"]
+      "aks-kubelet-sbox-mi-pull" = {
+        principal_id         = "fd657beb-8e34-42f2-9cc7-f9016a065849"
+        role_definition_name = ["AcrPull"]
       },
-      "cft-preview-01-aks-agentpool" = {
-        principal_id = "f9778736-862f-4ea7-8ef5-9d15ae8f1743"
-        roles        = ["AcrPull"]
+      "aks-kubelet-dev-mi-pull" = {
+        principal_id         = "aa4fdc35-0cfd-4db0-a5b4-d17d0f4bf06a"
+        role_definition_name = ["AcrPull"]
       },
-      "jenkins-ptl-mi" = {
-        principal_id = "7ef3b6ce-3974-41ab-8512-c3ef4bb8ae01"
-        roles        = ["Contributor"]
+      "aks-kubelet-stg-mi-pull" = {
+        principal_id         = "be335440-0f13-4e3d-80c6-c5164257f0d9"
+        role_definition_name = ["AcrPull"]
       },
-      "azure-devops-prod1" = {
-        principal_id = "0efd358e-36f0-4524-b90a-43247cccebf5"
-        roles        = ["Contributor"]
+      "cft-preview-01-aks-agentpool-pull" = {
+        principal_id         = "f9778736-862f-4ea7-8ef5-9d15ae8f1743"
+        role_definition_name = ["AcrPull"]
+      },
+      "jenkins-ptl-mi-contributor" = {
+        principal_id         = "7ef3b6ce-3974-41ab-8512-c3ef4bb8ae01"
+        role_definition_name = ["Contributor"]
+      },
+      "azure-devops-prod1-contributor" = {
+        principal_id         = "0efd358e-36f0-4524-b90a-43247cccebf5"
+        role_definition_name = ["Contributor"]
       },
       "cft-developers" = {
-        principal_id   = "b2a1773c-a5ae-48b5-b5fa-95b0e05eee05"
-        roles          = ["AcrPull"]
-        principal_type = "Group"
+        principal_id         = "b2a1773c-a5ae-48b5-b5fa-95b0e05eee05"
+        role_definition_name = ["AcrPull"]
+        principal_type       = "Group"
       },
       "sds-developers" = {
-        principal_id   = "7bde62e7-b39f-487c-95c9-b4c794fdbb96"
-        roles          = ["AcrPull"]
-        principal_type = "Group"
+        principal_id         = "7bde62e7-b39f-487c-95c9-b4c794fdbb96"
+        role_definition_name = ["AcrPull"]
+        principal_type       = "Group"
       },
-      "jenkins-ptlsbox-build-only" = {
-        principal_id = "446d9962-16af-444c-b72e-ce0f5a99999e"
-        roles        = ["AcrPull"]
+      "jenkins-ptlsbox-build-only-acr-pull" = {
+        principal_id         = "446d9962-16af-444c-b72e-ce0f5a99999e"
+        role_definition_name = ["AcrPull"]
       },
     }
   }

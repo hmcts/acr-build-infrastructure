@@ -74,15 +74,24 @@ resource "azurerm_container_registry" "container_registry" {
   }
 }
 
+# Optional role assignments for ZR ACRs
+resource "azurerm_role_assignment" "zr_acr" {
+  for_each = local.role_assignments
+
+  scope                = azurerm_container_registry.container_registry[each.value.acr_name].id
+  role_definition_name = each.value.role_definition_name
+  principal_id         = each.value.principal_id
+  principal_type       = each.value.principal_type
+}
+
 # azurerm_role_assignment is one principal to one role, so each principal's role list
 # is flattened into one entry per principal and role. distinct() drops repeated roles.
-# Keys are lowercased with spaces replaced, e.g. "hmctsprod-cft-developers-acrpull".
 locals {
-  zr_acr_role_assignments = merge([
+  role_assignments = merge([
     for acr_name, acr_config in var.zr_acr : {
       for item in flatten([
         for principal_key, principal in acr_config.role_assignments : [
-          for role in distinct(principal.roles) : {
+          for role in distinct(principal.role_definition_name) : {
             key                  = "${acr_name}-${principal_key}-${role}"
             acr_name             = acr_name
             principal_id         = principal.principal_id
@@ -93,14 +102,4 @@ locals {
       ]) : lower(replace(item.key, " ", "-")) => item
     }
   ]...)
-}
-
-# Optional role assignments for ZR ACRs. No ABAC conditions are set, so ABAC repository roles apply registry-wide.
-resource "azurerm_role_assignment" "zr_acr" {
-  for_each = local.zr_acr_role_assignments
-
-  scope                = azurerm_container_registry.container_registry[each.value.acr_name].id
-  role_definition_name = each.value.role_definition_name
-  principal_id         = each.value.principal_id
-  principal_type       = each.value.principal_type
 }
