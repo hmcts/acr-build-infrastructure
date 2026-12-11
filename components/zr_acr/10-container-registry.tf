@@ -87,19 +87,19 @@ resource "azurerm_role_assignment" "zr_acr" {
 # azurerm_role_assignment is one principal to one role, so each principal's role list
 # is flattened into one entry per principal and role. distinct() drops repeated roles.
 locals {
-  role_assignments = merge([
-    for acr_name, acr_config in var.zr_acr : {
-      for item in flatten([
-        for principal_key, principal in acr_config.role_assignments : [
+  role_assignments = {
+    for item in flatten([
+      for acr_name, acr_config in var.zr_acr : [
+        for principal in values(acr_config.role_assignments) : [
           for role in distinct(principal.role_definition_name) : {
-            key                  = "${acr_name}-${principal_key}-${role}"
             acr_name             = acr_name
             principal_id         = principal.principal_id
-            role_definition_name = role
             principal_type       = principal.principal_type
+            role_definition_name = role
           }
         ]
-      ]) : lower(replace(item.key, " ", "-")) => item
-    }
-  ]...)
+      ]
+    ]) :
+    lower(replace("${item.acr_name}-${item.principal_id}-${item.role_definition_name}", " ", "-")) => item
+  }
 }

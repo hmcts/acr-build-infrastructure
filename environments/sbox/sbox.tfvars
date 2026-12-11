@@ -73,25 +73,17 @@ zr_acr = {
         principal_id         = "ba206872-8722-4375-bf4d-a28c39dff414"
         role_definition_name = ["AcrPull"]
       },
-      "cft-jenkins-sbox-mi-pull" = {
+      "cft-jenkins-sbox-mi" = {
         principal_id         = "e97a1e1d-0ae8-48b4-ae3a-49f8cdb44bfb"
-        role_definition_name = ["AcrPull"]
+        role_definition_name = ["AcrPull", "Contributor"]
       },
       "sds-jenkins-ptlsbox-mi-pull" = {
         principal_id         = "5356a0e7-324e-4efa-970b-4b4aec3f0ba3"
         role_definition_name = ["AcrPull"]
       },
-      "sds-jenkins-sbox-mi-pull" = {
+      "sds-jenkins-sbox-mi" = {
         principal_id         = "c445bc65-3550-421e-af0e-5ab8e8a06a79"
-        role_definition_name = ["AcrPull"]
-      },
-      "cft-jenkins-sbox-mi-contributor" = {
-        principal_id         = "e97a1e1d-0ae8-48b4-ae3a-49f8cdb44bfb"
-        role_definition_name = ["Contributor"]
-      },
-      "sds-jenkins-sbox-mi-contributor" = {
-        principal_id         = "c445bc65-3550-421e-af0e-5ab8e8a06a79"
-        role_definition_name = ["Contributor"]
+        role_definition_name = ["AcrPull", "Contributor"]
       },
       "jenkins-cftptl-intsvc-mi-contributor" = {
         principal_id         = "ca6d5085-485a-417d-8480-c3cefa29df31"

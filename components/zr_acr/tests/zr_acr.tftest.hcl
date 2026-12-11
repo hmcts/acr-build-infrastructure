@@ -338,17 +338,17 @@ run "abac_roles_flattened_to_one_assignment_per_role" {
 
   assert {
     condition = toset(keys(azurerm_role_assignment.zr_acr)) == toset([
-      "hmctsnonprod-jenkins-mi-container-registry-repository-writer",
-      "hmctsnonprod-jenkins-mi-container-registry-repository-catalog-lister",
-      "hmctsnonprod-developers-container-registry-repository-reader",
+      "hmctsnonprod-30000000-0000-4000-8000-000000000003-container-registry-repository-writer",
+      "hmctsnonprod-30000000-0000-4000-8000-000000000003-container-registry-repository-catalog-lister",
+      "hmctsnonprod-40000000-0000-4000-8000-000000000004-container-registry-repository-reader",
     ])
     error_message = "Each principal's role list must become one assignment per distinct role."
   }
 
   assert {
     condition = alltrue([
-      azurerm_role_assignment.zr_acr["hmctsnonprod-developers-container-registry-repository-reader"].principal_type == "Group",
-      azurerm_role_assignment.zr_acr["hmctsnonprod-jenkins-mi-container-registry-repository-writer"].principal_type == "ServicePrincipal",
+      azurerm_role_assignment.zr_acr["hmctsnonprod-40000000-0000-4000-8000-000000000004-container-registry-repository-reader"].principal_type == "Group",
+      azurerm_role_assignment.zr_acr["hmctsnonprod-30000000-0000-4000-8000-000000000003-container-registry-repository-writer"].principal_type == "ServicePrincipal",
     ])
     error_message = "The principal type must carry through to each flattened assignment."
   }
