@@ -87,11 +87,11 @@ zr_acr = {
     role_assignments = {
       "push-role" = {
         principal_id         = "<object_id_of_principal>"
-        role_definition_name = "AcrPush"
+        role_definition_name = ["AcrPush"]
       }
       "pull-role" = {
         principal_id         = "<another_object_id>"
-        role_definition_name = "AcrPull"
+        role_definition_name = ["AcrPull"]
       }
     }
   }

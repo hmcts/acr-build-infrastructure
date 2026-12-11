@@ -57,7 +57,7 @@ variable "zr_acr" {
     # Role assignments on the ACR itself (e.g., AcrPull, Contributor)
     role_assignments = optional(map(object({
       principal_id         = string
-      role_definition_name = string
+      role_definition_name = list(string)
       principal_type       = optional(string, "ServicePrincipal")
     })), {})
     # Role assignments on the managed identity resource itself
